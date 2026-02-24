@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LinkedIn Post Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #0f0e0d;
+      --paper: #f5f2ed;
+      --accent: #1a56db;
+      --accent-dark: #1240a8;
+      --muted: #7a7670;
+      --border: #ddd9d2;
+      --success: #166534;
+      --card: #ffffff;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--paper);
+      font-family: 'DM Sans', sans-serif;
+      color: var(--ink);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    .page {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+      gap: 32px;
+    }
+
+    header {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      font-size: 15px;
+      color: var(--muted);
+      font-weight: 300;
+      max-width: 480px;
+      line-height: 1.6;
+      margin-top: 4px;
+    }
+
+    .divider {
+      width: 48px;
+      height: 2px;
+      background: var(--accent);
+      margin-top: 8px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-label {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 300;
+      color: var(--ink);
+      background: var(--paper);
+      resize: vertical;
+      outline: none;
+      line-height: 1.6;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea::placeholder {
+      color: #b5b0a8;
+    }
+
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .example-chip {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .example-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 24px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      width: 100%;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--accent-dark); }
+    .btn:active:not(:disabled) { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .result-card {
+      display: none;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .result-card.visible { display: flex; }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .result-title {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .copy-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      background: none;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .copy-btn:hover { background: var(--accent); color: white; }
+    .copy-btn.copied { background: #dcfce7; color: var(--success); border-color: #86efac; }
+
+    .result-text {
+      font-size: 15px;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      font-weight: 300;
+    }
+
+    .error-box {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 14px;
+      color: #991b1b;
+    }
+
+    .error-box.visible { display: block; }
+
+    .char-count {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <p class="label">Dein Tool</p>
+      <h1>LinkedIn Post<br>Generator</h1>
+      <p class="subtitle">Gib ein Thema, Stichpunkte oder eine Headline ein – und erhalte einen fertigen B2B-Post.</p>
+      <div class="divider"></div>
+    </header>
+
+    <div class="card">
+      <p class="card-label">Dein Input</p>
+      <textarea id="input" placeholder="z.B. „Warum die meisten B2B-Anbieter auf LinkedIn keine Kunden gewinnen" oder Stichpunkte zu deinem Thema..."></textarea>
+      <div class="char-count"><span id="charCount">0</span> Zeichen</div>
+
+      <div class="examples">
+        <span class="example-chip" onclick="setExample('Ich helfe Unternehmern dabei, mit LinkedIn organisch Neukunden zu gewinnen.')">Beispiel: LinkedIn Neukunden</span>
+        <span class="example-chip" onclick="setExample('Warum Kaltakquise 2025 nicht mehr funktioniert und was stattdessen hilft.')">Beispiel: Kaltakquise</span>
+        <span class="example-chip" onclick="setExample('Ich habe 3 Monate täglich gepostet – das ist passiert.')">Beispiel: Erfahrungsbericht</span>
+      </div>
+
+      <button class="btn" id="generateBtn" onclick="generate()">
+        <div class="spinner" id="spinner"></div>
+        <span id="btnText">Post generieren</span>
+      </button>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+
+    <div class="card result-card" id="resultCard">
+      <div class="result-header">
+        <span class="result-title">Dein LinkedIn Post</span>
+        <button class="copy-btn" id="copyBtn" onclick="copyText()">Kopieren</button>
+      </div>
+      <div class="result-text" id="resultText"></div>
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById('input');
+    const charCount = document.getElementById('charCount');
+    const generateBtn = document.getElementById('generateBtn');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btnText');
+    const resultCard = document.getElementById('resultCard');
+    const resultText = document.getElementById('resultText');
+    const errorBox = document.getElementById('errorBox');
+    const copyBtn = document.getElementById('copyBtn');
+
+    input.addEventListener('input', () => {
+      charCount.textContent = input.value.length;
+    });
+
+    function setExample(text) {
+      input.value = text;
+      charCount.textContent = text.length;
+      input.focus();
+    }
+
+    async function generate() {
+      const text = input.value.trim();
+      if (!text) {
+        showError('Bitte gib einen Text ein.');
+        return;
+      }
+
+      setLoading(true);
+      hideError();
+      resultCard.classList.remove('visible');
+
+      try {
+        const res = await fetch('/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+
+        if (!res.ok) throw new Error('Fehler beim Generieren. Bitte erneut versuchen.');
+
+        const data = await res.json();
+        resultText.textContent = data.post;
+        resultCard.classList.add('visible');
+        resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (e) {
+        showError(e.message || 'Ein unbekannter Fehler ist aufgetreten.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function setLoading(state) {
+      generateBtn.disabled = state;
+      spinner.style.display = state ? 'block' : 'none';
+      btnText.textContent = state ? 'Wird erstellt...' : 'Post generieren';
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.add('visible');
+    }
+
+    function hideError() {
+      errorBox.classList.remove('visible');
+    }
+
+    function copyText() {
+      navigator.clipboard.writeText(resultText.textContent).then(() => {
+        copyBtn.textContent = 'Kopiert!';
+        copyBtn.classList.add('copied');
+        setTimeout(() => {
+          copyBtn.textContent = 'Kopieren';
+          copyBtn.classList.remove('copied');
+        }, 2000);
+      });
+    }
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) generate();
+    });
+  </script>
+</body>
+</html>
