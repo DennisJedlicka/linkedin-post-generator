@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
+from typing import List
 import anthropic
 import os
 
@@ -65,24 +66,29 @@ Der fertige Beitrag (Deutsch, Reintext).
 Begründung (Welches Framework wurde genutzt und welcher Hook-Typ?)."""
 
 
-class UserInput(BaseModel):
-    text: str
+class Message(BaseModel):
+    role: str
+    content: str
+
+class ChatRequest(BaseModel):
+    messages: List[Message]
 
 
-@app.post("/generate")
-async def generate_post(data: UserInput):
-    if not data.text.strip():
-        raise HTTPException(status_code=400, detail="Kein Text eingegeben")
+@app.post("/chat")
+async def chat(data: ChatRequest):
+    if not data.messages:
+        raise HTTPException(status_code=400, detail="Keine Nachrichten")
 
     try:
-        message = client.messages.create(
+        messages = [{"role": m.role, "content": m.content} for m in data.messages]
+        response = client.messages.create(
             model="claude-sonnet-4-6",
             max_tokens=2048,
             temperature=1,
             system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": data.text}]
+            messages=messages
         )
-        return {"post": message.content[0].text}
+        return {"reply": response.content[0].text}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
